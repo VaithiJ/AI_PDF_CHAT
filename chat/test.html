@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h2>AI PDF Chat</h2>
+  <input id="question" type="text" placeholder="ask a question" style="width:400px"/>
+  <button onclick="ask()">Ask</button>
+  <pre id="answer" style="margin-top:20px; white-space:pre-wrap; font-family:sans-serif;"></pre>
+
+  <script>
+    async function ask() {
+      const question = document.getElementById("question").value;
+      const answer = document.getElementById("answer");
+      answer.textContent = "thinking...";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/chat/", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({question: question})
+        });
+
+        if (!response.ok) {
+          answer.textContent = "Error: " + response.status;
+          return;
+        }
+
+        answer.textContent = "";
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          answer.textContent += decoder.decode(value, {stream: true});
+        }
+      } catch (err) {
+        answer.textContent = "Error: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
